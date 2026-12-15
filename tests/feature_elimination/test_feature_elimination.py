@@ -578,3 +578,22 @@ def test_LightGBM_stratified_kfold(random_state):
     assert report.shape[0] == X.shape[1]
 
     shap_elimination.plot(show=False)
+
+
+def test_shap_rfe_cols_to_keep_respects_min_features_to_select(decision_tree_classifier, random_state):
+    X, y = make_classification(n_samples=100, n_features=8, n_informative=4, random_state=random_state)
+    X = pd.DataFrame(X, columns=[f"col_{i}" for i in range(8)])
+    shap_elimination = ShapRFECV(
+        decision_tree_classifier,
+        random_state=random_state,
+        step=3,
+        cv=2,
+        scoring="roc_auc",
+        n_jobs=1,
+        min_features_to_select=4,
+    )
+    shap_elimination.fit(X, y, columns_to_keep=["col_0"])
+
+    assert shap_elimination.report_df["num_features"].tolist() == [8, 5, 4]
+    assert "col_0" in shap_elimination.get_reduced_features_set(num_features=4)
+    assert shap_elimination.min_features_to_select == 4
