@@ -258,6 +258,10 @@ class ShapModelInterpreter(BaseFitComputePlotClass[..., ..., pd.DataFrame | tupl
             **shap_kwargs,
         )
 
+        if shap_values.ndim == 3:
+            # Preserve the plotting interface's existing default output index.
+            shap_values = shap_values[1]
+
         expected_value = explainer.expected_value
 
         # For sklearn models the expected values consists of two elements (negative_class and positive_class)
