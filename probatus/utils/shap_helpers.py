@@ -128,6 +128,8 @@ def shap_calc(
     Returns:
         (np.ndarray or tuple(np.ndarray, shap.Explainer)):
             shapley_values for the model, optionally also returns the explainer.
+            Multiclass outputs have shape (classes, samples, features), as expected by
+            feature importance aggregation. Binary tree outputs retain the class 1 values.
 
     """
     if isinstance(model, Pipeline):
@@ -170,13 +172,16 @@ def shap_calc(
                 explainer, X, check_additivity=check_additivity, approximate=approximate, verbose=verbose, n_jobs=n_jobs
             )
 
-            # From SHAP version 0.43+ https://github.com/shap/shap/pull/3121 required to
-            # get the second dimension of calculated Shap values.
-            if not isinstance(shap_values, list) and len(shap_values.shape) == 3:
-                shap_values = shap_values[:, :, 1]
         else:
             # Calculate Shap values
             shap_values = explainer.shap_values(X)
+
+        if not isinstance(shap_values, list) and shap_values.ndim == 3:
+            if shap_values.shape[-1] > 2:
+                # SHAP arrays put outputs last; legacy lists and aggregation put them first.
+                shap_values = np.moveaxis(shap_values, -1, 0)
+            elif isinstance(explainer, TreeExplainer):
+                shap_values = shap_values[:, :, 1]
 
         if isinstance(shap_values, list) and len(shap_values) == 2:
             warnings.warn(
@@ -269,7 +274,8 @@ def shap_to_df(
             Dataset on which the SHAP importance is calculated.
 
         precalc_shap (np.array):
-            Precalculated SHAP values. If None, they are computed.
+            Precalculated SHAP values from shap_calc. If None, they are computed.
+            Multiclass values use shape (classes, samples, features); output index 1 is shown.
 
         **kwargs: for the function shap_calc
 
@@ -278,6 +284,9 @@ def shap_to_df(
             Dataframe with SHAP feature importance per features on X dataset.
     """
     shap_values = precalc_shap if precalc_shap is not None else shap_calc(model, X, **kwargs)
+    if shap_values.ndim == 3:
+        # The dataframe/plotting interface continues to show output index 1.
+        shap_values = shap_values[1]
 
     if isinstance(X, pd.DataFrame):
         return pd.DataFrame(shap_values, columns=X.columns, index=X.index)
