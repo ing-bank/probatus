@@ -471,12 +471,8 @@ class ShapRFECV(BaseFitComputePlotClass[..., ..., pd.DataFrame]):
         # Stop when stopping criteria is met.
         stopping_criteria = np.max([self.min_features_to_select, len_columns_to_keep])
 
-        # Setting up the min_features_to_select parameter.
-        if columns_to_keep is not None:
-            self.min_features_to_select = 0
-            # Ensures that, if columns_to_keep is provided, the last features remaining are only the columns_to_keep.
-            if self.verbose > 1:
-                warnings.warn(f"Minimum features to select : {stopping_criteria}")
+        if columns_to_keep is not None and self.verbose > 1:
+            warnings.warn(f"Minimum features to select : {stopping_criteria}")
 
         while len(current_features_set) > stopping_criteria:
             round_number += 1
@@ -691,19 +687,21 @@ class ShapRFECV(BaseFitComputePlotClass[..., ..., pd.DataFrame]):
         """
         # Bounding the variable.
         num_features_to_remove = 0
+        min_features_to_keep = self.min_features_to_select
 
         # If columns_to_keep is not None, exclude those columns and
-        # calculate features to remove.
+        # calculate features to remove. The kept columns count towards min_features_to_select.
         if columns_to_keep is not None:
             mask = shap_importance_df.index.isin(columns_to_keep)
             shap_importance_df = shap_importance_df[~mask]
+            min_features_to_keep = max(self.min_features_to_select - int(mask.sum()), 0)
 
         # If the step is an int remove n features.
         if isinstance(self.step, int):
             num_features_to_remove = self._calculate_number_of_features_to_remove(
                 current_num_of_features=shap_importance_df.shape[0],
                 num_features_to_remove=self.step,
-                min_num_features_to_keep=self.min_features_to_select,
+                min_num_features_to_keep=min_features_to_keep,
             )
         # If the step is a float remove n * number features that are left, rounded down
         elif isinstance(self.step, float):
@@ -715,7 +713,7 @@ class ShapRFECV(BaseFitComputePlotClass[..., ..., pd.DataFrame]):
             num_features_to_remove = self._calculate_number_of_features_to_remove(
                 current_num_of_features=shap_importance_df.shape[0],
                 num_features_to_remove=current_step,
-                min_num_features_to_keep=self.min_features_to_select,
+                min_num_features_to_keep=min_features_to_keep,
             )
 
         if num_features_to_remove == 0:
