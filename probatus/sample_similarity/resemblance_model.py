@@ -476,6 +476,7 @@ class PermutationImportanceResemblance(BaseResemblanceModel[pd.DataFrame]):
         # Prepare report
         self.report_columns = ["mean_importance", "std_importance"]
         self.report = pd.DataFrame(index=self.column_names, columns=self.report_columns, dtype=float)
+        self.iterations_results = pd.DataFrame(columns=self.iterations_columns)
 
         for feature_index, feature_name in enumerate(self.column_names):
             # Fill in the report
