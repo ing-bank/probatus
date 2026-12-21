@@ -205,6 +205,17 @@ def test_permutation_resemblance_class(X1, X2, decision_tree_classifier, random_
     assert size[0] == 10 and size[1] == 10
 
 
+def test_permutation_resemblance_refit_replaces_iterations(X1, X2, decision_tree_classifier, random_state):
+    rm = PermutationImportanceResemblance(
+        decision_tree_classifier, test_prc=0.5, n_jobs=1, random_state=random_state, iterations=5
+    )
+    rm.fit(X1, X2)
+    rm.fit(X1.rename(columns=lambda name: f"new_{name}"), X2.rename(columns=lambda name: f"new_{name}"))
+
+    assert len(rm.iterations_results) == 3 * 5
+    assert set(rm.iterations_results["feature"]) == {"new_col_1", "new_col_2", "new_col_3"}
+
+
 def test_base_class_same_data(X1, decision_tree_classifier, random_state):
     rm = BaseResemblanceModel(decision_tree_classifier, test_prc=0.5, n_jobs=1, random_state=random_state)
 

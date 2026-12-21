@@ -465,6 +465,7 @@ class ShapRFECV(BaseFitComputePlotClass[..., ..., pd.DataFrame]):
         cv = check_cv(self.cv, self.y, classifier=is_classifier(self.model))
         self.cv = cv
 
+        self.report_df = pd.DataFrame()
         remaining_features = current_features_set = self.column_names
         round_number = 0
 

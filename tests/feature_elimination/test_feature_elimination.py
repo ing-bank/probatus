@@ -180,6 +180,17 @@ def test_shap_rfe_cols_to_keep(X, y, decision_tree_classifier, random_state):
     assert reduced_feature_set == {"col_2", "col_3"}
 
 
+def test_shap_rfe_refit_replaces_results(X, y, decision_tree_classifier, random_state):
+    shap_elimination = ShapRFECV(decision_tree_classifier, step=1, cv=2, scoring="roc_auc", random_state=random_state)
+    shap_elimination.fit(X, y)
+    renamed_X = X.rename(columns=lambda name: f"new_{name}")
+    report = shap_elimination.fit_compute(renamed_X, y)
+
+    assert report["num_features"].tolist() == [3, 2, 1]
+    assert shap_elimination.get_reduced_features_set(num_features=1) == ["new_col_3"]
+    assert set(shap_elimination.get_reduced_features_set(num_features="best")) <= set(renamed_X.columns)
+
+
 def test_shap_rfe_randomized_search_cols_to_keep(X, y, randomized_search_decision_tree_classifier, random_state):
     search = randomized_search_decision_tree_classifier
     shap_elimination = ShapRFECV(search, step=0.8, cv=2, scoring="roc_auc", n_jobs=4, random_state=random_state)
