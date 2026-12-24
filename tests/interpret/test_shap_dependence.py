@@ -167,6 +167,18 @@ def test_plot_input(X_y, model, random_state):
         plotter.plot(feature=0, min_q=1, max_q=0)
 
 
+def test_target_rate_plot_supplied_bins(X_y, model, random_state):
+    plotter = DependencePlotter(model, random_state).fit(X_y[0], X_y[1])
+    plotter.min_q, plotter.max_q, plotter.alpha = 0, 1, 1.0
+
+    bins = [-4.0, -2.0, 0.0, 2.0]
+    returned_bins, ax, _ = plotter._target_rate_plot(feature=0, bins=bins)
+
+    assert bins == [-4.0, -2.0, 0.0, 2.0]
+    assert np.allclose(returned_bins, [-4.0, -2.0, 0.0, 2.0])
+    assert max(patch.get_x() + patch.get_width() for patch in ax.patches) == pytest.approx(2.0)
+
+
 def test__repr__(model, random_state):
     """
     Test string representation.

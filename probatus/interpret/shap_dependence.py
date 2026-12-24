@@ -331,10 +331,14 @@ class DependencePlotter(BaseFitComputePlotClass[..., ..., pd.DataFrame]):
             )
             bins = cast(FloatArray, simple_binner.bin_edges_[0])
             bins[0], bins[-1] = -np.inf, np.inf
+        else:
+            # Copy, so that supplied bin boundaries are not modified
+            bins = np.asarray(bins, dtype=float)
+            if bins.ndim != 1:
+                raise TypeError("bins must be an int, or a one-dimensional sequence of bin boundaries")
 
-        # Determine bin for datapoints
-        bins[-1] = bins[-1] + 1
-        indices = np.digitize(x, bins)
+        # Determine bin for datapoints, counting the last boundary in the last bin
+        indices = np.clip(np.digitize(x, bins), None, len(bins) - 1)
         # Create dataframe with binned data
         dfs = pd.DataFrame({feature: x, "y": y, "bin_index": pd.Series(indices, index=x.index)}).groupby(
             "bin_index", as_index=True
