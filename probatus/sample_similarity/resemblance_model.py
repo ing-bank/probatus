@@ -471,6 +471,7 @@ class PermutationImportanceResemblance(BaseResemblanceModel[pd.DataFrame]):
             scoring=self.scorer.scorer,
             n_repeats=self.iterations,
             n_jobs=self.n_jobs,
+            random_state=self.random_state,
         )
 
         # Prepare report

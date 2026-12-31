@@ -205,6 +205,21 @@ def test_permutation_resemblance_class(X1, X2, decision_tree_classifier, random_
     assert size[0] == 10 and size[1] == 10
 
 
+def test_permutation_resemblance_is_reproducible(decision_tree_classifier, random_state):
+    rng = np.random.default_rng(0)
+    X1 = pd.DataFrame(rng.normal(0, 1, size=(100, 3)), columns=["col_1", "col_2", "col_3"])
+    X2 = pd.DataFrame(rng.normal(0.5, 1, size=(100, 3)), columns=["col_1", "col_2", "col_3"])
+
+    reports = [
+        PermutationImportanceResemblance(
+            decision_tree_classifier, n_jobs=1, random_state=random_state, iterations=5
+        ).fit_compute(X1, X2)
+        for _ in range(2)
+    ]
+
+    pd.testing.assert_frame_equal(reports[0], reports[1])
+
+
 def test_base_class_same_data(X1, decision_tree_classifier, random_state):
     rm = BaseResemblanceModel(decision_tree_classifier, test_prc=0.5, n_jobs=1, random_state=random_state)
 
