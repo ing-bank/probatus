@@ -96,3 +96,24 @@ def test_preprocess_data():
 
     assert target_column_names_X1 == output_column_names_X2
     pd.testing.assert_frame_equal(X2_output, X2_expected_output)
+
+
+def test_preprocess_data_does_not_modify_input():
+    X = pd.DataFrame({"a": [1, 2, 3], "b": ["x", "y", "x"]})
+    X_before = X.copy()
+
+    X_out, column_names = preprocess_data(X, column_names=["f1", "f2"])
+
+    assert column_names == ["f1", "f2"]
+    assert X_out["f2"].dtype == "category"
+    pd.testing.assert_frame_equal(X, X_before)
+
+
+def test_preprocess_labels_does_not_modify_input_index():
+    y = pd.Series([1, 0, 1])
+    index = pd.Index([10, 11, 12])
+
+    y_out = preprocess_labels(y, index=index)
+
+    assert y_out.index.equals(index)
+    assert y.index.equals(pd.RangeIndex(3))

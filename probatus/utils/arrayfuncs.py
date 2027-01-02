@@ -27,6 +27,9 @@ def assure_pandas_df(x: Data[DataValue], column_names: Sequence[Feature] | None 
         pandas DataFrame
     """
     if isinstance(x, pd.DataFrame):
+        # Shallow copy, so that renaming columns or changing dtypes later on does not
+        # modify the DataFrame the user passed in
+        x = x.copy(deep=False)
         if column_names is not None:
             x.columns = list(column_names)
     elif isinstance(x, (np.ndarray, pd.Series, list)):
@@ -62,7 +65,9 @@ def assure_pandas_series(
             # If both have the same values but in different order, then reorder
             return x[target_index]
         else:
-            # If indexes have different values, overwrite
+            # If indexes have different values, overwrite the index of a shallow copy,
+            # so that the Series the user passed in keeps its own index
+            x = x.copy(deep=False)
             x.index = target_index
             return x
     elif isinstance(x, (np.ndarray, list)):
